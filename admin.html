@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin - CodeClass</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="navbar">
+
+            <div>
+                <h1>Admin</h1>
+                <p> </p>
+            </div>
+
+            <button onclick="location.href='index.html'">
+                Lihat Website
+            </button>
+
+        </div>
+    </header>
+
+
+    <main class="container">
+
+        <!-- DASHBOARD -->
+        <section class="admin-header">
+
+            <div>
+                <h2>Dashboard Admin</h2>
+                <p>Kelola soal</p>
+            </div>
+
+        </section>
+
+
+        <!-- STATISTIK -->
+        <section class="admin-statistik">
+
+            <div class="stat-card">
+                <p>Total Soal</p>
+                <h3 id="total-soal">0</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Kategori</p>
+                <h3 id="total-kategori">0</h3>
+            </div>
+
+        </section>
+
+
+        <!-- FORM TAMBAH SOAL -->
+        <section class="admin-form">
+
+            <div class="section-heading">
+                <h2 id="judul-form">Tambah Soal Baru</h2>
+                <p>Masukkan informasi soal yang ingin ditambahkan.</p>
+            </div>
+
+            <form id="form-soal">
+
+                <div class="form-group">
+                    <label for="judul">Judul Soal</label>
+
+                    <input
+                        type="text"
+                        id="judul"
+                        placeholder="Contoh: Menghitung Luas"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label for="kategori">Kategori</label>
+
+                    <select id="kategori" required>
+
+                        <option value="Java">Java</option>
+                        <option value="C++">C++</option>
+                        <option value="HTML & CSS">HTML & CSS</option>
+                        <option value="Algoritma">Algoritma</option>
+
+                    </select>
+                </div>
+
+
+                <div class="form-group">
+                    <label for="deskripsi">Deskripsi Soal</label>
+
+                    <textarea
+                        id="deskripsi"
+                        placeholder="Tuliskan instruksi soal..."
+                        required
+                    ></textarea>
+                </div>
+
+
+                <div class="form-group">
+                    <label for="input-soal">Contoh Input</label>
+
+                    <textarea
+                        id="input-soal"
+                        placeholder="Masukkan contoh input..."
+                    ></textarea>
+                </div>
+
+
+                <div class="form-group">
+                    <label for="output-soal">Contoh Output</label>
+
+                    <textarea
+                        id="output-soal"
+                        placeholder="Masukkan contoh output..."
+                    ></textarea>
+                </div>
+
+
+                <div class="form-group">
+                    <label for="gambar-soal">Foto Contoh Output</label>
+
+                    <input
+                        type="file"
+                        id="gambar-soal"
+                        accept="image/*"
+                    >
+
+                    <img
+                        id="preview-gambar"
+                        class="preview-admin"
+                        alt="Preview gambar"
+                        hidden
+                    >
+                </div>
+
+
+                <!-- TOMBOL -->
+                <div class="admin-actions">
+
+                    <button
+                        type="submit"
+                        id="tombol-simpan"
+                    >
+                        Tambahkan Soal
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn-batal"
+                        id="tombol-batal"
+                        onclick="resetFormAdmin()"
+                        hidden
+                    >
+                        Batal Edit
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- DAFTAR SOAL -->
+        <section class="admin-daftar">
+
+            <div class="section-heading">
+                <h2>Daftar Soal</h2>
+                <p>Kelola soal yang sudah tersimpan.</p>
+            </div>
+
+            <div id="daftar-admin"></div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 CodeClass Admin</p>
+    </footer>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
