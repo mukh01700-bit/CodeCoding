@@ -16,6 +16,8 @@
     <header>
         <div class="navbar">
 
+            <button onclick="logoutAdmin()">Logout</button>
+
             <div>
                 <h1>Admin</h1>
                 <p> </p>
@@ -71,12 +73,7 @@
                 <div class="form-group">
                     <label for="judul">Judul Soal</label>
 
-                    <input
-                        type="text"
-                        id="judul"
-                        placeholder="Contoh: Menghitung Luas"
-                        required
-                    >
+                    <input type="text" id="judul" placeholder="Contoh: Menghitung Luas" required>
                 </div>
 
 
@@ -85,6 +82,7 @@
 
                     <select id="kategori" required>
 
+                        <option value="" disabled selected>Pilih Kategori</option>
                         <option value="Java">Java</option>
                         <option value="C++">C++</option>
                         <option value="HTML & CSS">HTML & CSS</option>
@@ -97,69 +95,41 @@
                 <div class="form-group">
                     <label for="deskripsi">Deskripsi Soal</label>
 
-                    <textarea
-                        id="deskripsi"
-                        placeholder="Tuliskan instruksi soal..."
-                        required
-                    ></textarea>
+                    <textarea id="deskripsi" placeholder="Tuliskan instruksi soal..." required></textarea>
                 </div>
 
 
                 <div class="form-group">
                     <label for="input-soal">Contoh Input</label>
 
-                    <textarea
-                        id="input-soal"
-                        placeholder="Masukkan contoh input..."
-                    ></textarea>
+                    <textarea id="input-soal" placeholder="Masukkan contoh input..."></textarea>
                 </div>
 
 
                 <div class="form-group">
                     <label for="output-soal">Contoh Output</label>
 
-                    <textarea
-                        id="output-soal"
-                        placeholder="Masukkan contoh output..."
-                    ></textarea>
+                    <textarea id="output-soal" placeholder="Masukkan contoh output..."></textarea>
                 </div>
 
 
                 <div class="form-group">
                     <label for="gambar-soal">Foto Contoh Output</label>
 
-                    <input
-                        type="file"
-                        id="gambar-soal"
-                        accept="image/*"
-                    >
+                    <input type="file" id="gambar-soal" accept="image/*">
 
-                    <img
-                        id="preview-gambar"
-                        class="preview-admin"
-                        alt="Preview gambar"
-                        hidden
-                    >
+                    <img id="preview-gambar" class="preview-admin" alt="Preview gambar" hidden>
                 </div>
 
 
                 <!-- TOMBOL -->
                 <div class="admin-actions">
 
-                    <button
-                        type="submit"
-                        id="tombol-simpan"
-                    >
+                    <button type="submit" id="tombol-simpan">
                         Tambahkan Soal
                     </button>
 
-                    <button
-                        type="button"
-                        class="btn-batal"
-                        id="tombol-batal"
-                        onclick="resetFormAdmin()"
-                        hidden
-                    >
+                    <button type="button" class="btn-batal" id="tombol-batal" onclick="resetFormAdmin()" hidden>
                         Batal Edit
                     </button>
 
@@ -191,7 +161,11 @@
     </footer>
 
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+    <script src="admin-guard.js"></script>
     <script src="script.js"></script>
 
 </body>
+
 </html>

@@ -1,57 +1,13 @@
 /* =================================
-   DATA BANK SOAL
+   KONEKSI DAN DATA SUPABASE
 ================================= */
 
-const DATA_KEY = "codeclass_data";
+let dataSoal = {};
+let daftarSoal = [];
 
-const soalAwal = {};
-
-function ambilDataSoal() {
-
-    const dataTersimpan = localStorage.getItem(DATA_KEY);
-
-    if (dataTersimpan) {
-        try {
-            const data = JSON.parse(dataTersimpan);
-
-            if (data && typeof data === "object") {
-                return data;
-            }
-
-        } catch (error) {
-            console.error("Data soal rusak:", error);
-        }
-    }
-
-    localStorage.setItem(DATA_KEY, JSON.stringify(soalAwal));
-
-    return {};
-}
-
-let dataSoal = ambilDataSoal();
-
-
-/* =================================
-   LOAD DAN SIMPAN DATA
-================================= */
-
-function simpanDataSoal() {
-
-    try {
-        localStorage.setItem(
-            DATA_KEY,
-            JSON.stringify(dataSoal)
-        );
-
-        return true;
-
-    } catch (error) {
-
-        alert("Penyimpanan penuh. Gunakan gambar yang lebih kecil.");
-
-        return false;
-    }
-}
+let indexEdit = null;
+let idEdit = null;
+let gambarSaatIni = "";
 
 
 /* =================================
@@ -59,9 +15,7 @@ function simpanDataSoal() {
 ================================= */
 
 function escapeHTML(teks) {
-
     return String(teks ?? "").replace(/[&<>"']/g, function(huruf) {
-
         const karakter = {
             "&": "&amp;",
             "<": "&lt;",
@@ -71,6 +25,39 @@ function escapeHTML(teks) {
         };
 
         return karakter[huruf];
+    });
+}
+
+
+/* =================================
+   AMBIL DATA DARI SUPABASE
+================================= */
+
+async function ambilDataSoal() {
+
+    const { data, error } = await supabaseClient
+        .from("soal")
+        .select("*")
+        .order("id", { ascending: true });
+
+    if (error) {
+        console.error("Gagal mengambil soal:", error.message);
+        alert("Gagal mengambil data soal dari database.");
+        return;
+    }
+
+    daftarSoal = data || [];
+
+    dataSoal = {};
+
+    daftarSoal.forEach(function(soal) {
+
+        if (!dataSoal[soal.kategori]) {
+            dataSoal[soal.kategori] = [];
+        }
+
+        dataSoal[soal.kategori].push(soal);
+
     });
 }
 
@@ -104,40 +91,24 @@ function tampilkanDaftarKategori() {
 
     isi.innerHTML = "";
 
-    if (!kategori || !dataSoal[kategori]) {
+    const soalKategori = dataSoal[kategori] || [];
 
-        isi.innerHTML = `
-            <p>Belum ada soal di kategori ini.</p>
-        `;
-
+    if (soalKategori.length === 0) {
+        isi.innerHTML = "<p>Belum ada soal di kategori ini.</p>";
         return;
     }
 
-    if (dataSoal[kategori].length === 0) {
-
-        isi.innerHTML = `
-            <p>Belum ada soal di kategori ini.</p>
-        `;
-
-        return;
-    }
-
-    dataSoal[kategori].forEach(function(soal, index) {
+    soalKategori.forEach(function(soal, index) {
 
         isi.innerHTML += `
-
             <div class="soal">
-
                 <h3>Soal ${index + 1}</h3>
-
                 <p>${escapeHTML(soal.judul)}</p>
 
                 <button onclick="bukaDetail('${escapeHTML(kategori)}', ${index})">
                     Lihat Soal
                 </button>
-
             </div>
-
         `;
 
     });
@@ -151,7 +122,6 @@ function tampilkanDaftarKategori() {
 function bukaDetail(kategori, index) {
 
     localStorage.setItem("kategori", kategori);
-
     localStorage.setItem("indexSoal", index);
 
     window.location.href = "detail-soal.html";
@@ -165,20 +135,14 @@ function tampilkanDetail() {
     if (!judul) return;
 
     const kategori = localStorage.getItem("kategori");
-
     const index = Number(localStorage.getItem("indexSoal"));
 
-    if (
-        !dataSoal[kategori] ||
-        !dataSoal[kategori][index]
-    ) {
+    const soal = dataSoal[kategori]?.[index];
 
+    if (!soal) {
         judul.innerText = "Soal tidak ditemukan";
-
         return;
     }
-
-    const soal = dataSoal[kategori][index];
 
     judul.innerText = soal.judul;
 
@@ -186,25 +150,22 @@ function tampilkanDetail() {
         soal.deskripsi;
 
     document.getElementById("contoh-input").innerText =
-        soal.input;
+        soal.contoh_input || "";
 
     document.getElementById("contoh-output").innerText =
-        soal.output;
+        soal.contoh_output || "";
 
     const wadah = document.getElementById("wadah-gambar");
 
-    if (soal.gambar) {
+    if (soal.gambar_url) {
 
         wadah.innerHTML = `
-
             <h3>Foto Contoh Output</h3>
-
             <img
-                src="${soal.gambar}"
+                src="${escapeHTML(soal.gambar_url)}"
                 class="gambar-output"
                 alt="Contoh output"
             >
-
         `;
 
     } else {
@@ -216,165 +177,33 @@ function tampilkanDetail() {
 
 
 /* =================================
+   JALANKAN SESUAI HALAMAN
+================================= */
+
+async function mulaiCodeClass() {
+
+    await ambilDataSoal();
+
+    tampilkanDaftarKategori();
+    tampilkanDetail();
+    tampilkanAdmin();
+
+}
+
+/* =================================
    ADMIN: STATISTIK
 ================================= */
 
 function tampilkanStatistikAdmin() {
 
     const totalSoal = document.getElementById("total-soal");
+    const totalKategori = document.getElementById("total-kategori");
 
     if (!totalSoal) return;
 
-    let jumlah = 0;
+    totalSoal.innerText = daftarSoal.length;
 
-    Object.values(dataSoal).forEach(function(daftar) {
-
-        jumlah += daftar.length;
-
-    });
-
-    totalSoal.innerText = jumlah;
-
-    document.getElementById("total-kategori").innerText =
-        Object.keys(dataSoal).length;
-}
-
-
-/* =================================
-   ADMIN: TAMBAH DAN EDIT SOAL
-================================= */
-
-let indexEdit = null;
-
-let kategoriEdit = null;
-
-let gambarSaatIni = "";
-
-const formAdmin = document.getElementById("form-soal");
-
-if (formAdmin) {
-
-    const inputGambar = document.getElementById("gambar-soal");
-
-    inputGambar.addEventListener("change", function() {
-
-        const file = this.files[0];
-
-        if (!file) return;
-
-        if (!file.type.startsWith("image/")) {
-
-            alert("File harus berupa gambar!");
-
-            this.value = "";
-
-            return;
-        }
-
-        if (file.size > 1024 * 1024) {
-
-            alert("Ukuran gambar maksimal 1 MB!");
-
-            this.value = "";
-
-            return;
-        }
-
-        const reader = new FileReader();
-
-        reader.onload = function(event) {
-
-            gambarSaatIni = event.target.result;
-
-            const preview = document.getElementById("preview-gambar");
-
-            preview.src = gambarSaatIni;
-
-            preview.hidden = false;
-
-        };
-
-        reader.readAsDataURL(file);
-
-    });
-
-
-    formAdmin.addEventListener("submit", function(event) {
-
-        event.preventDefault();
-
-        const kategori = document.getElementById("kategori").value;
-
-        const soalBaru = {
-
-            judul: document.getElementById("judul").value.trim(),
-
-            deskripsi: document.getElementById("deskripsi").value.trim(),
-
-            input: document.getElementById("input-soal").value,
-
-            output: document.getElementById("output-soal").value,
-
-            gambar: gambarSaatIni
-
-        };
-
-        if (!soalBaru.judul || !soalBaru.deskripsi) {
-
-            alert("Judul dan deskripsi wajib diisi!");
-
-            return;
-        }
-
-        if (!kategori) {
-
-            alert("Silakan pilih kategori!");
-
-            return;
-        }
-
-        if (indexEdit !== null) {
-
-            if (kategori !== kategoriEdit) {
-
-                dataSoal[kategoriEdit].splice(indexEdit, 1);
-
-                if (!dataSoal[kategori]) {
-                    dataSoal[kategori] = [];
-                }
-
-                dataSoal[kategori].push(soalBaru);
-
-            } else {
-
-                dataSoal[kategori][indexEdit] = soalBaru;
-
-            }
-
-        } else {
-
-            if (!dataSoal[kategori]) {
-                dataSoal[kategori] = [];
-            }
-
-            dataSoal[kategori].push(soalBaru);
-
-        }
-
-        if (!simpanDataSoal()) return;
-
-        alert(
-            indexEdit !== null
-                ? "Soal berhasil diperbarui!"
-                : "Soal berhasil ditambahkan!"
-        );
-
-        resetFormAdmin();
-
-        tampilkanAdmin();
-
-    });
-
+    totalKategori.innerText = Object.keys(dataSoal).length;
 }
 
 
@@ -390,20 +219,23 @@ function tampilkanAdmin() {
 
     daftar.innerHTML = "";
 
-    let adaSoal = false;
+    if (daftarSoal.length === 0) {
+        daftar.innerHTML = `
+            <p>Belum ada soal. Silakan tambahkan soal baru.</p>
+        `;
+
+        tampilkanStatistikAdmin();
+        return;
+    }
 
     Object.keys(dataSoal).forEach(function(kategori) {
 
         dataSoal[kategori].forEach(function(soal, index) {
 
-            adaSoal = true;
-
             daftar.innerHTML += `
-
                 <div class="admin-item">
 
                     <div>
-
                         <span class="admin-kategori">
                             ${escapeHTML(kategori)}
                         </span>
@@ -411,7 +243,6 @@ function tampilkanAdmin() {
                         <h3>${escapeHTML(soal.judul)}</h3>
 
                         <p>${escapeHTML(soal.deskripsi)}</p>
-
                     </div>
 
                     <div class="admin-item-actions">
@@ -422,30 +253,145 @@ function tampilkanAdmin() {
 
                         <button
                             class="btn-hapus"
-                            onclick="hapusSoal('${escapeHTML(kategori)}', ${index})"
-                        >
+                            onclick="hapusSoal(${soal.id})">
                             Hapus
                         </button>
 
                     </div>
 
                 </div>
-
             `;
-
         });
-
     });
 
-    if (!adaSoal) {
-
-        daftar.innerHTML = `
-            <p>Belum ada soal. Silakan tambahkan soal baru.</p>
-        `;
-
-    }
-
     tampilkanStatistikAdmin();
+}
+
+
+/* =================================
+   ADMIN: TAMBAH DAN EDIT SOAL
+================================= */
+
+const formAdmin = document.getElementById("form-soal");
+
+if (formAdmin) {
+
+    formAdmin.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const kategori = document.getElementById("kategori").value;
+
+        const soalBaru = {
+            kategori: kategori,
+            judul: document.getElementById("judul").value.trim(),
+            deskripsi: document.getElementById("deskripsi").value.trim(),
+            contoh_input: document.getElementById("input-soal").value,
+            contoh_output: document.getElementById("output-soal").value,
+            gambar_url: gambarSaatIni
+        };
+
+        if (!soalBaru.judul || !soalBaru.deskripsi || !kategori) {
+            alert("Lengkapi semua data wajib!");
+            return;
+        }
+
+        let hasil;
+
+        if (idEdit !== null) {
+
+            hasil = await supabaseClient
+                .from("soal")
+                .update(soalBaru)
+                .eq("id", idEdit);
+
+        } else {
+
+            hasil = await supabaseClient
+                .from("soal")
+                .insert([soalBaru]);
+
+        }
+
+        if (hasil.error) {
+            alert("Gagal menyimpan soal: " + hasil.error.message);
+            return;
+        }
+
+        alert(
+            idEdit !== null
+                ? "Soal berhasil diperbarui!"
+                : "Soal berhasil ditambahkan!"
+        );
+
+        resetFormAdmin();
+
+        await ambilDataSoal();
+        tampilkanAdmin();
+
+    });
+}
+
+/* =================================
+   ADMIN: UPLOAD GAMBAR SUPABASE
+================================= */
+
+const inputGambar = document.getElementById("gambar-soal");
+
+if (inputGambar) {
+
+    inputGambar.addEventListener("change", async function() {
+
+        const file = this.files[0];
+
+        if (!file) return;
+
+        // Validasi format gambar
+        if (!file.type.startsWith("image/")) {
+            alert("File harus berupa gambar!");
+            this.value = "";
+            return;
+        }
+
+        // Maksimal 1 MB
+        if (file.size > 1024 * 1024) {
+            alert("Ukuran gambar maksimal 1 MB!");
+            this.value = "";
+            return;
+        }
+
+        const namaFile = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+
+        const { data, error } = await supabaseClient
+            .storage
+            .from("gambar-soal")
+            .upload(namaFile, file);
+
+        if (error) {
+            alert("Upload gagal: " + error.message);
+            this.value = "";
+            return;
+        }
+
+        // Ambil URL publik
+        const { data: urlData } = supabaseClient
+            .storage
+            .from("gambar-soal")
+            .getPublicUrl(data.path);
+
+        gambarSaatIni = urlData.publicUrl;
+
+        this.value="";
+
+        // Tampilkan preview
+        const preview = document.getElementById("preview-gambar");
+
+        preview.src = gambarSaatIni;
+        preview.hidden = false;
+
+        alert("Gambar berhasil diunggah!");
+
+    });
 
 }
 
@@ -458,67 +404,114 @@ function editSoal(kategori, index) {
 
     const soal = dataSoal[kategori][index];
 
-    indexEdit = index;
+    idEdit = soal.id;
 
-    kategoriEdit = kategori;
+    document.getElementById("judul").value = soal.judul;
+    document.getElementById("kategori").value = soal.kategori;
+    document.getElementById("deskripsi").value = soal.deskripsi;
+    document.getElementById("input-soal").value = soal.contoh_input || "";
+    document.getElementById("output-soal").value = soal.contoh_output || "";
 
-    document.getElementById("judul").value =
-        soal.judul;
-
-    document.getElementById("kategori").value =
-        kategori;
-
-    document.getElementById("deskripsi").value =
-        soal.deskripsi;
-
-    document.getElementById("input-soal").value =
-        soal.input;
-
-    document.getElementById("output-soal").value =
-        soal.output;
-
-    gambarSaatIni = soal.gambar || "";
+    gambarSaatIni = soal.gambar_url || "";
 
     const preview = document.getElementById("preview-gambar");
 
     preview.src = gambarSaatIni;
-
     preview.hidden = !gambarSaatIni;
 
-    document.getElementById("judul-form").innerText =
-        "Edit Soal";
-
-    document.getElementById("tombol-simpan").innerText =
-        "Simpan Perubahan";
-
+    document.getElementById("judul-form").innerText = "Edit Soal";
+    document.getElementById("tombol-simpan").innerText = "Simpan Perubahan";
     document.getElementById("tombol-batal").hidden = false;
 
     window.scrollTo({
         top: 0,
         behavior: "smooth"
     });
-
 }
 
 
 /* =================================
-   ADMIN: HAPUS SOAL
+   ADMIN: HAPUS SOAL DAN GAMBAR
 ================================= */
 
-function hapusSoal(kategori, index) {
+async function hapusSoal(id) {
 
-    const yakin = confirm(
-        "Apakah kamu yakin ingin menghapus soal ini?"
-    );
+    const yakin = confirm("Yakin ingin menghapus soal ini?");
 
     if (!yakin) return;
 
-    dataSoal[kategori].splice(index, 1);
+    const soal = daftarSoal.find(function(item) {
+        return Number(item.id) === Number(id);
+    });
 
-    if (!simpanDataSoal()) return;
+    if (!soal) {
+        alert("Data soal tidak ditemukan!");
+        return;
+    }
 
+    // Hapus gambar jika soal memiliki gambar
+    if (soal.gambar_url) {
+
+        try {
+
+            const urlGambar = new URL(soal.gambar_url);
+
+            const penandaPath =
+                "/storage/v1/object/public/gambar-soal/";
+
+            const posisiPath =
+                urlGambar.pathname.indexOf(penandaPath);
+
+            // Jangan lanjut jika path tidak dikenali
+            if (posisiPath === -1) {
+                alert("Format URL gambar tidak dikenali. Soal tidak dihapus.");
+                return;
+            }
+
+            const namaFile = decodeURIComponent(
+                urlGambar.pathname.substring(
+                    posisiPath + penandaPath.length
+                )
+            );
+
+            console.log("Path gambar yang akan dihapus:", namaFile);
+
+            const { data, error: errorGambar } =
+                await supabaseClient
+                    .storage
+                    .from("gambar-soal")
+                    .remove([namaFile]);
+
+            if (errorGambar) {
+                alert("Gagal menghapus gambar: " + errorGambar.message);
+                return;
+            }
+
+            console.log("Hasil penghapusan gambar:", data);
+
+        } catch (error) {
+
+            alert("Terjadi kesalahan saat menghapus gambar: " + error.message);
+            return;
+
+        }
+    }
+
+    // Hapus data soal setelah gambar berhasil dihapus
+    const { error } = await supabaseClient
+        .from("soal")
+        .delete()
+        .eq("id", id);
+
+    if (error) {
+        alert("Gambar terhapus, tetapi data soal gagal dihapus: " + error.message);
+        return;
+    }
+
+    alert("Soal dan gambar berhasil dihapus!");
+
+    await ambilDataSoal();
     tampilkanAdmin();
-
 }
 
 
@@ -532,10 +525,7 @@ function resetFormAdmin() {
 
     formAdmin.reset();
 
-    indexEdit = null;
-
-    kategoriEdit = null;
-
+    idEdit = null;
     gambarSaatIni = "";
 
     document.getElementById("preview-gambar").hidden = true;
@@ -547,16 +537,6 @@ function resetFormAdmin() {
         "Tambahkan Soal";
 
     document.getElementById("tombol-batal").hidden = true;
-
 }
 
-
-/* =================================
-   JALANKAN SESUAI HALAMAN
-================================= */
-
-tampilkanDaftarKategori();
-
-tampilkanDetail();
-
-tampilkanAdmin();
+mulaiCodeClass();
